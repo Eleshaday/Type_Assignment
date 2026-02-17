@@ -1,9 +1,9 @@
+import { describe, expect, test } from "vitest";
 import { HttpClient } from "../src/httpClient";
 import { OAuth2Token } from "../src/tokens";
-import { describe, test, expect } from "vitest";
 
 describe("HttpClient OAuth2 behavior", () => {
-  test("api=true sets Authorization header when token is valid", () => {
+  test("api=true sets Authorization header when token is a valid OAuth2Token", () => {
     const c = new HttpClient();
     c.oauth2Token = new OAuth2Token("ok", Math.floor(Date.now() / 1000) + 3600);
 
@@ -19,6 +19,24 @@ describe("HttpClient OAuth2 behavior", () => {
     const resp = c.request("GET", "/me", { api: true });
 
     expect(resp.headers.Authorization).toBe("Bearer fresh-token");
+  });
+
+  test("api=true refreshes when token is expired", () => {
+    const c = new HttpClient();
+    c.oauth2Token = new OAuth2Token("expired", Math.floor(Date.now() / 1000) - 10);
+
+    const resp = c.request("GET", "/me", { api: true });
+
+    expect(resp.headers.Authorization).toBe("Bearer fresh-token");
+  });
+
+  test("api=false does not add Authorization header even when token is present", () => {
+    const c = new HttpClient();
+    c.oauth2Token = new OAuth2Token("ok", Math.floor(Date.now() / 1000) + 3600);
+
+    const resp = c.request("GET", "/me", { api: false });
+
+    expect(resp.headers.Authorization).toBeUndefined();
   });
 
   test("api=true refreshes when token is a plain object", () => {
